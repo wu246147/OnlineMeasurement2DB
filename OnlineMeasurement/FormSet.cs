@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -187,6 +187,8 @@ namespace OnlineMeasurement
             comboBox_CamName.TextChanged += UpData;
             comboBox_X.SelectedIndexChanged += UpData;
             comboBox_Y.SelectedIndexChanged += UpData;
+            comboBox_Z.SelectedIndexChanged += UpData;
+
             checkBoxKeepOK.CheckedChanged += UpData;
             checkBox_相对基准点.CheckedChanged += UpData;
             checkBox_增强对比度.CheckedChanged += UpData;
@@ -227,6 +229,8 @@ namespace OnlineMeasurement
             comboBox_CamName.TextChanged -= UpData;
             comboBox_X.SelectedIndexChanged -= UpData;
             comboBox_Y.SelectedIndexChanged -= UpData;
+            comboBox_Z.SelectedIndexChanged += UpData;
+
             checkBoxKeepOK.CheckedChanged -= UpData;
             checkBox_相对基准点.CheckedChanged -= UpData;
             checkBox_增强对比度.CheckedChanged -= UpData;
@@ -275,6 +279,7 @@ namespace OnlineMeasurement
             gSet.CamName = comboBox_CamName.Text;
             gSet.convertX = comboBox_X.Text;
             gSet.convertY = comboBox_Y.Text;
+            gSet.convertZ = comboBox_Z.Text;
             gSet.keepOK = checkBoxKeepOK.Checked;
             gSet.相对基准点 = checkBox_相对基准点.Checked;
             gSet.增强对比度 = checkBox_增强对比度.Checked;
@@ -324,6 +329,8 @@ namespace OnlineMeasurement
                 comboBox_CamName.Text = gSet.CamName;
                 comboBox_X.Text = gSet.convertX;
                 comboBox_Y.Text = gSet.convertY;
+                comboBox_Z.Text = gSet.convertZ;
+
                 checkBoxKeepOK.Checked = gSet.keepOK;
                 checkBox_相对基准点.Checked = gSet.相对基准点;
                 checkBox_增强对比度.Checked = gSet.增强对比度;

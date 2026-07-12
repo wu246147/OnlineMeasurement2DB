@@ -1,4 +1,5 @@
-﻿using HalconDotNet;
+using BaslerCamera;
+using HalconDotNet;
 using HslCommunication;
 using HslCommunication.Profinet.Omron;
 using MySqlX.XDevAPI.Common;
@@ -13,6 +14,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Xml.Linq;
 
 namespace OnlineMeasurement
 {
@@ -34,7 +36,7 @@ namespace OnlineMeasurement
         List<string> 车型参数排序key = new List<string>();
 
         Cam 相机参数 = new Cam();
-        Dictionary<string, BaslerCam> 相机 = new Dictionary<string, BaslerCam>();
+        Dictionary<string, BaslerCamera.Cam> 相机 = new Dictionary<string, BaslerCamera.Cam>();
         OtherSet otherSet = new OtherSet();
 
         wSql sql = null;
@@ -300,7 +302,7 @@ namespace OnlineMeasurement
                         }
                         if (!checkBox相机仿真.Checked)
                         {
-                            相机.Add(name, new BaslerCam());
+                            相机.Add(name, new BaslerCamera.Cam());
                         }
                         else
                         {
@@ -344,7 +346,7 @@ namespace OnlineMeasurement
                 {
                     foreach (var item in 相机.Keys)
                     {
-                        if (!相机参数.sets[item].gSet.Disabled && 相机[item].Open(item))
+                        if (!相机参数.sets[item].gSet.Disabled && 相机[item].OpenByName(item))
                         {
                             ShowMessage(item + "相机打开成功");
                         }
@@ -776,36 +778,84 @@ namespace OnlineMeasurement
                                     {
                                         if (!相机参数.sets[camName].gSet.Disabled && !set.keepOK)
                                         {
-                                            float Px0 = 0, Py0 = 0;
-                                            bool 匹配成功 = false;
+                                            //float Px0 = 0, Py0 = 0;
+                                            //bool 匹配成功 = false;
+                                            //HImage hImage2D = null;
+                                            //HImage hImage2D匹配 = null;
+                                            //采图，计算
                                             HImage hImage2D = null;
+                                            HImage hImageLight = null;
                                             HImage hImage2D匹配 = null;
+                                            HImage hImageLight匹配 = null;
+                                            float Px0 = 0, Py0 = 0, Px1 = 0, Py1 = 0, Px2 = 0, Py2 = 0; // 0是2D点的匹配结果，1、2是激光图拐角点的匹配结果
+
+                                            bool led匹配 = false;
+                                            bool light匹配1 = false;
+                                            bool light匹配2 = false;
+
 
                                             if (!checkBox相机仿真.Checked)
                                             {
                                                 if (相机.ContainsKey(camName))
                                                 {
+                                                    //采集2d图
                                                     if (相机[camName].SetExposure(set.ledExposure))
                                                     {
+                                                        相机[camName].SetLine2Inverter(true);
                                                         Thread.Sleep(20);
-                                                        hImage2D = 相机[camName].OneShot();
+                                                        相机[camName].OneShot(out hImage2D);
+                                                        相机[camName].SetLine2Inverter(false);
+
                                                         if (hImage2D == null)
                                                         {
-                                                            ShowMessage(camName + "拍照失败:" + 相机[camName].ErrMsg, Color.Yellow);
+                                                            ShowMessage(camName + "2d图拍照失败:" + 相机[camName].ErrMsg, Color.Yellow);
+                                                            Thread.Sleep(20);
+                                                            相机[camName].SetLine2Inverter(true);
                                                             Thread.Sleep(50);
-                                                            hImage2D = 相机[camName].OneShot();
+                                                            相机[camName].OneShot(out hImage2D);
+                                                            相机[camName].SetLine2Inverter(false);
                                                             if (hImage2D == null)
                                                             {
-                                                                ShowMessage(camName + "再次拍照失败:" + 相机[camName].ErrMsg, Color.Red);
-                                                                formShow?.UpDataMessage(camName + "拍照失败", pointNum.ToString(), set.name);
+                                                                ShowMessage(camName + "2d图再次拍照失败:" + 相机[camName].ErrMsg, Color.Red);
+                                                                formShow?.UpDataMessage(camName + "2d图拍照失败", pointNum.ToString(), set.name);
                                                                 无异常 = false;
                                                             }
                                                         }
                                                     }
                                                     else
                                                     {
-                                                        ShowMessage(camName + "曝光设置失败:" + 相机[camName].ErrMsg, Color.Red);
-                                                        formShow?.UpDataMessage(camName + "曝光设置失败", pointNum.ToString(), set.name);
+                                                        ShowMessage(camName + "2d图曝光设置失败:" + 相机[camName].ErrMsg, Color.Red);
+                                                        formShow?.UpDataMessage(camName + "2d图曝光设置失败", pointNum.ToString(), set.name);
+                                                        无异常 = false;
+                                                    }
+
+                                                    //采集激光图
+                                                    if (相机[camName].SetExposure(set.lightExposure))
+                                                    {
+                                                        相机[camName].SetLine1Inverter(true);
+                                                        Thread.Sleep(20);
+                                                        相机[camName].OneShot(out hImageLight);
+                                                        相机[camName].SetLine1Inverter(false);
+                                                        if (hImageLight == null)
+                                                        {
+                                                            ShowMessage(camName + "激光图拍照失败:" + 相机[camName].ErrMsg, Color.Yellow);
+                                                            Thread.Sleep(20);
+                                                            相机[camName].SetLine1Inverter(true);
+                                                            Thread.Sleep(50);
+                                                            相机[camName].OneShot(out hImageLight);
+                                                            相机[camName].SetLine1Inverter(false);
+                                                            if (hImageLight == null)
+                                                            {
+                                                                ShowMessage(camName + "激光图再次拍照失败:" + 相机[camName].ErrMsg, Color.Red);
+                                                                formShow?.UpDataMessage(camName + "激光图拍照失败", pointNum.ToString(), set.name);
+                                                                无异常 = false;
+                                                            }
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        ShowMessage(camName + "激光曝光设置失败:" + 相机[camName].ErrMsg, Color.Red);
+                                                        formShow?.UpDataMessage(camName + "激光曝光设置失败", pointNum.ToString(), set.name);
                                                         无异常 = false;
                                                     }
                                                 }
@@ -818,14 +868,16 @@ namespace OnlineMeasurement
                                             }
                                             else
                                             {
-                                                string imagePath = $"test-Image\\{camName}_{pointNum:00}.bmp";
+                                                //读取2d图
+
+                                                string imagePath = $"test-Image\\{camName}_{pointNum:00}_0.bmp";
                                                 if (!File.Exists(imagePath))
                                                 {
-                                                    imagePath = $"test-Image\\{camName}_{pointNum:00}.png";
+                                                    imagePath = $"test-Image\\{camName}_{pointNum:00}_0.png";
                                                 }
                                                 if (!File.Exists(imagePath))
                                                 {
-                                                    imagePath = $"test-Image\\{camName}_{pointNum:00}.hobj";
+                                                    imagePath = $"test-Image\\{camName}_{pointNum:00}_0.hobj";
                                                 }
                                                 if (File.Exists(imagePath))
                                                 {
@@ -835,18 +887,47 @@ namespace OnlineMeasurement
                                                     }
                                                     catch (Exception ex)
                                                     {
-                                                        ShowMessage($"{imagePath}图片加载异常：{ex}", Color.Red);
-                                                        formShow?.UpDataMessage("图片加载异常", pointNum.ToString(), set.name);
+                                                        ShowMessage($"{imagePath}2d图片加载异常：{ex}", Color.Red);
+                                                        formShow?.UpDataMessage("2d图片加载异常", pointNum.ToString(), set.name);
                                                     }
                                                 }
                                                 else
                                                 {
-                                                    ShowMessage($"{imagePath}图片不存在", Color.Red);
-                                                    formShow?.UpDataMessage("图片不存在", pointNum.ToString(), set.name);
+                                                    ShowMessage($"{imagePath}2d图片不存在", Color.Red);
+                                                    formShow?.UpDataMessage("2d图片不存在", pointNum.ToString(), set.name);
+                                                }
+
+                                                //读取激光图
+                                                imagePath = $"test-Image\\{camName}_{pointNum:00}_1.bmp";
+                                                if (!File.Exists(imagePath))
+                                                {
+                                                    imagePath = $"test-Image\\{camName}_{pointNum:00}_1.png";
+                                                }
+                                                if (!File.Exists(imagePath))
+                                                {
+                                                    imagePath = $"test-Image\\{camName}_{pointNum:00}_1.hobj";
+                                                }
+                                                if (File.Exists(imagePath))
+                                                {
+                                                    try
+                                                    {
+                                                        hImageLight = new HImage(imagePath);
+                                                    }
+                                                    catch (Exception ex)
+                                                    {
+                                                        ShowMessage($"{imagePath}激光图片加载异常：{ex}", Color.Red);
+                                                        formShow?.UpDataMessage("激光图片加载异常", pointNum.ToString(), set.name);
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    ShowMessage($"{imagePath}激光图片不存在", Color.Red);
+                                                    formShow?.UpDataMessage("激光图片不存在", pointNum.ToString(), set.name);
                                                 }
                                             }
 
-                                            if (hImage2D != null)
+                                            // 处理
+                                            if (hImage2D != null && hImageLight != null)
                                             {
                                                 var carSetting = carSet;
                                                 formShow?.UpDataCamImage(hImage2D, pointNum.ToString());//////////////////////////
@@ -855,6 +936,7 @@ namespace OnlineMeasurement
                                                     //匹配计算
                                                     if (相机参数.sets[camName].camparam != null)
                                                     {
+                                                        //2d图片匹配
                                                         if (carSetting.rectangle0.ContainsKey(pointNum) && carSetting.ShapeModels0.ContainsKey(pointNum))
                                                         {
                                                             HImage hImage;
@@ -878,7 +960,7 @@ namespace OnlineMeasurement
                                                             }
                                                             if (carSetting.FindPxPy(hImage, carSetting.rectangle0[pointNum], carSetting.ShapeModels0[pointNum], carSetting.gSets[pointNum].sharpenProcess,carSetting.gSets[pointNum].score0, carSetting.modeCenter0[pointNum].X, carSetting.modeCenter0[pointNum].Y, ref Px0, ref Py0, out double Pdx, out double Pdy, out double score))
                                                             {
-                                                                匹配成功 = true;
+                                                                led匹配 = true;
                                                                 ShowMessage($"{camName}_{pointNum}_0 dx = {Pdx:0.000}像素, dy = {Pdy:0.000}像素，分数{score:0.000}");
                                                             }
                                                             else
@@ -914,7 +996,7 @@ namespace OnlineMeasurement
                                                             }
                                                             if (carSetting.FindPxPy(hImage, carSetting.rectangle0[pointNum], carSetting.Models0[pointNum], carSetting.gSets[pointNum].score0, carSetting.modeCenter0[pointNum].X, carSetting.modeCenter0[pointNum].Y, ref Px0, ref Py0, out double Pdx, out double Pdy, out double score))
                                                             {
-                                                                匹配成功 = true;
+                                                                led匹配 = true;
                                                                 ShowMessage($"{camName}_{pointNum}_0 dx = {Pdx:0.000}像素, dy = {Pdy:0.000}像素，分数{score:0.000}");
                                                             }
                                                             else
@@ -933,168 +1015,295 @@ namespace OnlineMeasurement
                                                             无异常 = false;
                                                         }
 
-                                                        if (匹配成功)
+                                                        // 激光图片匹配
+                                                        {
+                                                            int flag = 0;
+                                                            //HImage map = hImageLight.MapImage(camSetting.mapImage);
+                                                            HImage map = hImageLight;
+
+                                                            //模板1定位
+                                                            if (carSetting.rectangle1.ContainsKey(pointNum) && carSetting.Models1.ContainsKey(pointNum))
+                                                            {
+                                                                if (carSetting.FindPxPy(map, carSetting.rectangle1[pointNum], carSetting.Models1[pointNum], carSetting.gSets[pointNum].score1, carSetting.modeCenter1[pointNum].X, carSetting.modeCenter1[pointNum].Y, ref Px1, ref Py1, out double dx, out double dy, out double score))
+                                                                {
+                                                                    light匹配1 = true;
+                                                                    ShowMessage($"{camName}_{pointNum}_1 dx = {dx:0.000}像素, dy = {dy:0.000}像素");
+                                                                }
+                                                                else
+                                                                {
+                                                                    ShowMessage($"{camName}_{pointNum}_1 匹配失败", Color.Red);
+                                                                }
+                                                                flag += 1;
+                                                            }
+                                                            else
+                                                            {
+                                                                ShowMessage($"{camName}_{pointNum}_1 没有模型", Color.Red);
+                                                            }
+
+                                                            //模板2定位
+
+                                                            if (carSetting.rectangle2.ContainsKey(pointNum) && carSetting.Models2.ContainsKey(pointNum))
+                                                            {
+                                                                if (carSetting.FindPxPy(map, carSetting.rectangle2[pointNum], carSetting.Models2[pointNum], carSetting.gSets[pointNum].score2, carSetting.modeCenter2[pointNum].X, carSetting.modeCenter2[pointNum].Y, ref Px2, ref Py2, out double dx, out double dy, out double score))
+                                                                {
+                                                                    light匹配2 = true;
+                                                                    ShowMessage($"{camName}_{pointNum}_2 dx = {dx:0.000}像素, dy = {dy:0.000}像素");
+                                                                }
+                                                                else
+                                                                {
+                                                                    ShowMessage($"{camName}_{pointNum}_2 匹配失败", Color.Red);
+                                                                }
+                                                                flag += 2;
+                                                            }
+                                                            else
+                                                            {
+                                                                ShowMessage($"{camName}_{pointNum}_2 没有模型", Color.Red);
+                                                            }
+
+                                                            if (flag == 1)
+                                                            {
+                                                                hImageLight匹配 = carSetting.GetShowHIamge(map, carSetting.rectangle1[pointNum], carSetting.modeCenter1[pointNum].X, carSetting.modeCenter1[pointNum].Y, Px1, Py1);
+                                                            }
+                                                            else if (flag == 2)
+                                                            {
+                                                                hImageLight匹配 = carSetting.GetShowHIamge(map, carSetting.rectangle2[pointNum], carSetting.modeCenter2[pointNum].X, carSetting.modeCenter2[pointNum].Y, Px2, Py2);
+                                                            }
+                                                            else if (flag == 3)
+                                                            { 
+                                                                hImageLight匹配 = carSetting.GetShowHIamge(map, carSetting.rectangle1[pointNum], carSetting.modeCenter1[pointNum].X, carSetting.modeCenter1[pointNum].Y, Px1, Py1, carSetting.rectangle2[pointNum], carSetting.modeCenter2[pointNum].X, carSetting.modeCenter2[pointNum].Y, Px2, Py2);
+                                                            }
+
+                                                        }
+                                                        
+                                                        //后处理
+                                                        if (led匹配&&light匹配1&&light匹配2)
                                                         {
                                                             if (carSetting.camPose.ContainsKey(pointNum))
                                                             {
-                                                                相机参数.sets[camName].GetXY(carSetting.camPose[pointNum], Px0, Py0, out float nx, out float ny);
-                                                                相机参数.sets[camName].GetXY(carSetting.camPose[pointNum], carSetting.modeCenter0[pointNum].X, carSetting.modeCenter0[pointNum].Y, out float ox, out float oy);
-                                                                float dx = (float)Math.Round(nx - ox, 2);
-                                                                float dy = (float)Math.Round(ny - oy, 2);
 
-                                                                float DX = float.NaN, DY = float.NaN, DZ = float.NaN;//没测的方向显示白色
-                                                                switch (carSetting.gSets[pointNum].convertX)
-                                                                {
-                                                                    case "X": DX = dx; break;
-                                                                    case "-X": DX = -dx; break;
-                                                                    case "Y": DY = dx; break;
-                                                                    case "-Y": DY = -dx; break;
-                                                                    case "Z": DZ = dx; break;
-                                                                    case "-Z": DZ = -dx; break;
-                                                                    default: DX = dx; break;
-                                                                }
-                                                                switch (carSetting.gSets[pointNum].convertY)
-                                                                {
-                                                                    case "X": DX = dy; break;
-                                                                    case "-X": DX = -dy; break;
-                                                                    case "Y": DY = dy; break;
-                                                                    case "-Y": DY = -dy; break;
-                                                                    case "Z": DZ = dy; break;
-                                                                    case "-Z": DZ = -dy; break;
-                                                                    default: DX = dy; break;
-                                                                }
+                                                                //获取模板的相机坐标系坐标和
+                                                                //当前检测的结果的相机坐标系坐标
 
-                                                                //匹配成功先赋OK，超差再赋NG
-                                                                lock (olock_Dict)
-                                                                {
-                                                                    if (测点结果.ContainsKey(pointNum))
-                                                                    {
-                                                                        测点结果[pointNum] = true;
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        测点结果.Add(pointNum, true);
-                                                                    }
-                                                                }
-                                                                float L = 0, W = 0, H = 0;
-                                                                Color colorX = Color.White, colorY = Color.White, colorZ = Color.White;
-                                                                //判断X
-                                                                if (!DX.Equals(float.NaN))
-                                                                {
-                                                                    DX += carSetting.gSets[pointNum].offsetX;//补偿
-                                                                    if (DX < carSetting.gSets[pointNum].minDX_2 || DX > carSetting.gSets[pointNum].maxDX_2)
-                                                                    {
-                                                                        colorX = Color.Red;
-                                                                        无超差 = false;
-                                                                        测点结果[pointNum] = false;
-                                                                    }
-                                                                    else if (DX < carSetting.gSets[pointNum].minDX_1 || DX > carSetting.gSets[pointNum].maxDX_1)
-                                                                    {
-                                                                        colorX = Color.Yellow;
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        colorX = Color.Green;
-                                                                    }
-                                                                    if (carSetting.gSets[pointNum].相对基准点)
-                                                                    {
-                                                                        重建L.Add(DX);
-                                                                    }
-                                                                    L = DX;
-                                                                }
-                                                                //判断Y
-                                                                if (!DY.Equals(float.NaN))
-                                                                {
-                                                                    DY += carSetting.gSets[pointNum].offsetY;//补偿
-                                                                    if (DY < carSetting.gSets[pointNum].minDY_2 || DY > carSetting.gSets[pointNum].maxDY_2)
-                                                                    {
-                                                                        colorY = Color.Red;
-                                                                        无超差 = false;
-                                                                        测点结果[pointNum] = false;
-                                                                    }
-                                                                    else if (DY < carSetting.gSets[pointNum].minDY_1 || DY > carSetting.gSets[pointNum].maxDY_1)
-                                                                    {
-                                                                        colorY = Color.Yellow;
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        colorY = Color.Green;
-                                                                    }
-                                                                    if (carSetting.gSets[pointNum].相对基准点)
-                                                                    {
-                                                                        重建W.Add(DY);
-                                                                    }
-                                                                    W = DY;
-                                                                }
-                                                                //判断Z
-                                                                if (!DZ.Equals(float.NaN))
-                                                                {
-                                                                    DZ += carSetting.gSets[pointNum].offsetZ;//补偿
-                                                                    if (DZ < carSetting.gSets[pointNum].minDZ_2 || DZ > carSetting.gSets[pointNum].maxDZ_2)
-                                                                    {
-                                                                        colorZ = Color.Red;
-                                                                        无超差 = false;
-                                                                        测点结果[pointNum] = false;
-                                                                    }
-                                                                    else if (DZ < carSetting.gSets[pointNum].minDZ_1 || DZ > carSetting.gSets[pointNum].maxDZ_1)
-                                                                    {
-                                                                        colorZ = Color.Yellow;
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        colorZ = Color.Green;
-                                                                    }
-                                                                    if (carSetting.gSets[pointNum].相对基准点)
-                                                                    {
-                                                                        重建H.Add(DZ);
-                                                                    }
-                                                                    H = DZ;
-                                                                }
-                                                                float dd = (float)Math.Round(Math.Sqrt(L * L + W * W + H * H), 2);
+                                                                // 之前是直接根据图像像素值，把图像坐标，转为标定板坐标系坐标
+                                                                //相机参数.sets[camName].GetXY(carSetting.camPose[pointNum], Px0, Py0, out float nx, out float ny);
+                                                                //相机参数.sets[camName].GetXY(carSetting.camPose[pointNum], carSetting.modeCenter0[pointNum].X, carSetting.modeCenter0[pointNum].Y, out float ox, out float oy);
 
-                                                                Dictionary<string, string> 测点数据表 = new Dictionary<string, string>();
-                                                                测点数据表.Add("时间", dateTimeNow.ToString("yyyy-MM-dd HH:mm:ss"));
-                                                                测点数据表.Add("相机名", camName);
-                                                                测点数据表.Add("点位号", pointNum.ToString());
-                                                                测点数据表.Add("DX", L.ToString("0.00"));
-                                                                测点数据表.Add("DY", W.ToString("0.00"));
-                                                                测点数据表.Add("DZ", H.ToString("0.00"));
-                                                                测点数据表.Add("DD", dd.ToString("0.00"));
+                                                                //现在是根据光平面标定，先转为相机坐标系坐标，再转为标定板上的3d坐标。这里用的标定板姿态，就是内参标定时，用到的标定板姿态计算
 
-                                                                lock (olock_Dict)
+                                                                //转为相机坐标系坐标，参考3d的在线计测
+
+                                                                //转换相机坐标
+                                                                if (相机参数.sets[camName].GetZFromLight(Px1, Py1, out float z1))
                                                                 {
-                                                                    if (!point3d给PLC.ContainsKey(pointNum))
+                                                                    if (相机参数.sets[camName].GetZFromLight(Px2, Py2, out float z2))
                                                                     {
-                                                                        point3d给PLC.Add(pointNum, new Point3D(L, W, H));
-                                                                        point3d原数据.Add(pointNum, new Point3D(DX, DY, DZ));
-                                                                        point3d原颜色.Add(pointNum, new Point3DColor(colorX, colorY, colorZ));
-                                                                        sqlValuePairs.Add(pointNum, 测点数据表);
+
+                                                                        相机参数.sets[camName].GetZFromLight(carSetting.modeCenter0[pointNum].X, carSetting.modeCenter0[pointNum].Y, out float z_origin);
+
+                                                                        float camZ = (z1 + z2) / 2;
+                                                                        if (相机参数.sets[camName].GetXYFromLight(Px0, Py0, camZ, out float camX, out float camY))
+                                                                        {
+
+                                                                            相机参数.sets[camName].GetXYFromLight(carSetting.modeCenter0[pointNum].X, carSetting.modeCenter0[pointNum].Y
+                                                                                , z_origin, out float x_origin, out float y_origin);
+
+                                                                            //转为标定板的3d坐标
+
+                                                                            相机参数.sets[camName].transformToBoard(carSetting.camPose[pointNum], camX, camY, camZ, out float boardX, out float boardY, out float boardZ);
+                                                                            相机参数.sets[camName].transformToBoard(carSetting.camPose[pointNum], x_origin, y_origin, z_origin, out float x_origin_board, out float y_origin_board, out float z_origin_board);
+
+
+                                                                            // 计算偏差值
+                                                                            float dx = (float)Math.Round(boardX - x_origin_board, 2);
+                                                                            float dy = (float)Math.Round(boardY - y_origin_board, 2);
+                                                                            float dz = (float)Math.Round(boardZ - z_origin_board, 2);
+
+                                                                            float DX = float.NaN, DY = float.NaN, DZ = float.NaN;//没测的方向显示白色
+                                                                            switch (carSetting.gSets[pointNum].convertX)
+                                                                            {
+                                                                                case "X": DX = dx; break;
+                                                                                case "-X": DX = -dx; break;
+                                                                                case "Y": DY = dx; break;
+                                                                                case "-Y": DY = -dx; break;
+                                                                                case "Z": DZ = dx; break;
+                                                                                case "-Z": DZ = -dx; break;
+                                                                                default: DX = dx; break;
+                                                                            }
+                                                                            switch (carSetting.gSets[pointNum].convertY)
+                                                                            {
+                                                                                case "X": DX = dy; break;
+                                                                                case "-X": DX = -dy; break;
+                                                                                case "Y": DY = dy; break;
+                                                                                case "-Y": DY = -dy; break;
+                                                                                case "Z": DZ = dy; break;
+                                                                                case "-Z": DZ = -dy; break;
+                                                                                default: DX = dy; break;
+                                                                            }
+                                                                            switch (carSetting.gSets[pointNum].convertZ)
+                                                                            {
+                                                                                case "X": DX = dz; break;
+                                                                                case "-X": DX = -dz; break;
+                                                                                case "Y": DY = dz; break;
+                                                                                case "-Y": DY = -dz; break;
+                                                                                case "Z": DZ = dz; break;
+                                                                                case "-Z": DZ = -dz; break;
+                                                                                default: DX = dz; break;
+                                                                            }
+                                                                            //匹配成功先赋OK，超差再赋NG
+                                                                            lock (olock_Dict)
+                                                                            {
+                                                                                if (测点结果.ContainsKey(pointNum))
+                                                                                {
+                                                                                    测点结果[pointNum] = true;
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    测点结果.Add(pointNum, true);
+                                                                                }
+                                                                            }
+                                                                            float L = 0, W = 0, H = 0;
+                                                                            Color colorX = Color.White, colorY = Color.White, colorZ = Color.White;
+                                                                            //判断X
+                                                                            if (!DX.Equals(float.NaN))
+                                                                            {
+                                                                                DX += carSetting.gSets[pointNum].offsetX;//补偿
+                                                                                if (DX < carSetting.gSets[pointNum].minDX_2 || DX > carSetting.gSets[pointNum].maxDX_2)
+                                                                                {
+                                                                                    colorX = Color.Red;
+                                                                                    无超差 = false;
+                                                                                    测点结果[pointNum] = false;
+                                                                                }
+                                                                                else if (DX < carSetting.gSets[pointNum].minDX_1 || DX > carSetting.gSets[pointNum].maxDX_1)
+                                                                                {
+                                                                                    colorX = Color.Yellow;
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    colorX = Color.Green;
+                                                                                }
+                                                                                if (carSetting.gSets[pointNum].相对基准点)
+                                                                                {
+                                                                                    重建L.Add(DX);
+                                                                                }
+                                                                                L = DX;
+                                                                            }
+                                                                            //判断Y
+                                                                            if (!DY.Equals(float.NaN))
+                                                                            {
+                                                                                DY += carSetting.gSets[pointNum].offsetY;//补偿
+                                                                                if (DY < carSetting.gSets[pointNum].minDY_2 || DY > carSetting.gSets[pointNum].maxDY_2)
+                                                                                {
+                                                                                    colorY = Color.Red;
+                                                                                    无超差 = false;
+                                                                                    测点结果[pointNum] = false;
+                                                                                }
+                                                                                else if (DY < carSetting.gSets[pointNum].minDY_1 || DY > carSetting.gSets[pointNum].maxDY_1)
+                                                                                {
+                                                                                    colorY = Color.Yellow;
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    colorY = Color.Green;
+                                                                                }
+                                                                                if (carSetting.gSets[pointNum].相对基准点)
+                                                                                {
+                                                                                    重建W.Add(DY);
+                                                                                }
+                                                                                W = DY;
+                                                                            }
+                                                                            //判断Z
+                                                                            if (!DZ.Equals(float.NaN))
+                                                                            {
+                                                                                DZ += carSetting.gSets[pointNum].offsetZ;//补偿
+                                                                                if (DZ < carSetting.gSets[pointNum].minDZ_2 || DZ > carSetting.gSets[pointNum].maxDZ_2)
+                                                                                {
+                                                                                    colorZ = Color.Red;
+                                                                                    无超差 = false;
+                                                                                    测点结果[pointNum] = false;
+                                                                                }
+                                                                                else if (DZ < carSetting.gSets[pointNum].minDZ_1 || DZ > carSetting.gSets[pointNum].maxDZ_1)
+                                                                                {
+                                                                                    colorZ = Color.Yellow;
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    colorZ = Color.Green;
+                                                                                }
+                                                                                if (carSetting.gSets[pointNum].相对基准点)
+                                                                                {
+                                                                                    重建H.Add(DZ);
+                                                                                }
+                                                                                H = DZ;
+                                                                            }
+                                                                            float dd = (float)Math.Round(Math.Sqrt(L * L + W * W + H * H), 2);
+
+                                                                            Dictionary<string, string> 测点数据表 = new Dictionary<string, string>();
+                                                                            测点数据表.Add("时间", dateTimeNow.ToString("yyyy-MM-dd HH:mm:ss"));
+                                                                            测点数据表.Add("相机名", camName);
+                                                                            测点数据表.Add("点位号", pointNum.ToString());
+                                                                            测点数据表.Add("DX", L.ToString("0.00"));
+                                                                            测点数据表.Add("DY", W.ToString("0.00"));
+                                                                            测点数据表.Add("DZ", H.ToString("0.00"));
+                                                                            测点数据表.Add("DD", dd.ToString("0.00"));
+
+                                                                            lock (olock_Dict)
+                                                                            {
+                                                                                if (!point3d给PLC.ContainsKey(pointNum))
+                                                                                {
+                                                                                    point3d给PLC.Add(pointNum, new Point3D(L, W, H));
+                                                                                    point3d原数据.Add(pointNum, new Point3D(DX, DY, DZ));
+                                                                                    point3d原颜色.Add(pointNum, new Point3DColor(colorX, colorY, colorZ));
+                                                                                    sqlValuePairs.Add(pointNum, 测点数据表);
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    ShowMessage($"点位号{pointNum}重复", Color.Red);
+                                                                                    无异常 = false;
+                                                                                }
+                                                                            }
+
+                                                                            //显示数据
+                                                                            dataGridViewShow.BeginInvoke(new Action(() =>
+                                                                            {
+                                                                                int index = dataGridViewShow.Rows.Add();
+                                                                                dataGridViewShow.Rows[index].Cells["pointNum"].Value = pointNum;
+                                                                                dataGridViewShow.Rows[index].Cells["cam"].Value = carSetting.gSets[pointNum].CamName;
+                                                                                dataGridViewShow.Rows[index].Cells["name"].Value = carSetting.gSets[pointNum].name;
+                                                                                dataGridViewShow.Rows[index].Cells["dx"].Value = L.ToString("0.00");
+                                                                                dataGridViewShow.Rows[index].Cells["dy"].Value = W.ToString("0.00");
+                                                                                dataGridViewShow.Rows[index].Cells["dz"].Value = H.ToString("0.00");
+                                                                                dataGridViewShow.Rows[index].Cells["dd"].Value = dd.ToString("0.00");
+
+                                                                                dataGridViewShow.Rows[index].Cells["dx"].Style.BackColor = colorX;
+                                                                                dataGridViewShow.Rows[index].Cells["dy"].Style.BackColor = colorY;
+                                                                                dataGridViewShow.Rows[index].Cells["dz"].Style.BackColor = colorZ;
+                                                                            }));
+
+                                                                            formShow?.UpDataXYZ(point3d给PLC[pointNum], point3d原颜色[pointNum], pointNum.ToString(), carSetting.gSets[pointNum].name);////////////////////////////////////
+                                                            
+                                                                        
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            ShowMessage($"{camName}_{pointNum}_1 拍照距离超出标定范围！", Color.Red);
+                                                                            无异常 = false;
+                                                                        }
                                                                     }
                                                                     else
                                                                     {
-                                                                        ShowMessage($"点位号{pointNum}重复", Color.Red);
+                                                                        ShowMessage($"{camName}_{pointNum}_1 激光坐标超出标定范围！", Color.Red);
                                                                         无异常 = false;
                                                                     }
                                                                 }
 
-                                                                //显示数据
-                                                                dataGridViewShow.BeginInvoke(new Action(() =>
+                                                                else
                                                                 {
-                                                                    int index = dataGridViewShow.Rows.Add();
-                                                                    dataGridViewShow.Rows[index].Cells["pointNum"].Value = pointNum;
-                                                                    dataGridViewShow.Rows[index].Cells["cam"].Value = carSetting.gSets[pointNum].CamName;
-                                                                    dataGridViewShow.Rows[index].Cells["name"].Value = carSetting.gSets[pointNum].name;
-                                                                    dataGridViewShow.Rows[index].Cells["dx"].Value = L.ToString("0.00");
-                                                                    dataGridViewShow.Rows[index].Cells["dy"].Value = W.ToString("0.00");
-                                                                    dataGridViewShow.Rows[index].Cells["dz"].Value = H.ToString("0.00");
-                                                                    dataGridViewShow.Rows[index].Cells["dd"].Value = dd.ToString("0.00");
+                                                                    ShowMessage($"{camName}_{pointNum}_1 激光坐标超出标定范围！", Color.Red);
+                                                                    无异常 = false;
+                                                                }
 
-                                                                    dataGridViewShow.Rows[index].Cells["dx"].Style.BackColor = colorX;
-                                                                    dataGridViewShow.Rows[index].Cells["dy"].Style.BackColor = colorY;
-                                                                    dataGridViewShow.Rows[index].Cells["dz"].Style.BackColor = colorZ;
-                                                                }));
 
-                                                                formShow?.UpDataXYZ(point3d给PLC[pointNum], point3d原颜色[pointNum], pointNum.ToString(), carSetting.gSets[pointNum].name);////////////////////////////////////
+
                                                             }
                                                             else
                                                             {
@@ -1128,14 +1337,24 @@ namespace OnlineMeasurement
                                                             if (ListImageKeys.Count < 120)
                                                             {
                                                                 {
-                                                                    string key = $"{path}\\{camName}_{pointNum:00}.png";
+                                                                    string key = $"{path}\\{camName}_{pointNum:00}_0.png";
                                                                     ListImageKeys.Add(key);
                                                                     DicImages.Add(key, hImage2D);
                                                                 }
                                                                 {
-                                                                    string key = $"{path}\\{camName}_{pointNum:00}p.jpg";
+                                                                    string key = $"{path}\\{camName}_{pointNum:00}_0p.jpg";
                                                                     ListImageKeys.Add(key);
                                                                     DicImages.Add(key, hImage2D匹配);
+                                                                }
+                                                                {
+                                                                    string key = $"{path}\\{camName}_{pointNum:00}_1.png";
+                                                                    ListImageKeys.Add(key);
+                                                                    DicImages.Add(key, hImageLight);
+                                                                }
+                                                                {
+                                                                    string key = $"{path}\\{camName}_{pointNum:00}_1p.jpg";
+                                                                    ListImageKeys.Add(key);
+                                                                    DicImages.Add(key, hImageLight匹配);
                                                                 }
                                                             }
                                                             else

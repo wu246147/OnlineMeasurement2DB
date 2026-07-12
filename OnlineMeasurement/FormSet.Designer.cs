@@ -1,4 +1,4 @@
-﻿namespace OnlineMeasurement
+namespace OnlineMeasurement
 {
     partial class FormSet
     {
@@ -55,6 +55,7 @@
             this.checkBox_TRnum = new System.Windows.Forms.CheckBox();
             this.groupBox7 = new System.Windows.Forms.GroupBox();
             this.panel1 = new System.Windows.Forms.Panel();
+            this.comboBox_Z = new System.Windows.Forms.ComboBox();
             this.checkBox_sharpenProcess = new System.Windows.Forms.CheckBox();
             this.checkBox_增强对比度 = new System.Windows.Forms.CheckBox();
             this.groupBox新黄色范围值 = new System.Windows.Forms.GroupBox();
@@ -91,6 +92,7 @@
             this.comboBox_Y = new System.Windows.Forms.ComboBox();
             this.comboBox_X = new System.Windows.Forms.ComboBox();
             this.textBox_name = new System.Windows.Forms.TextBox();
+            this.label37 = new System.Windows.Forms.Label();
             this.label21 = new System.Windows.Forms.Label();
             this.checkBox_相对基准点 = new System.Windows.Forms.CheckBox();
             this.checkBoxKeepOK = new System.Windows.Forms.CheckBox();
@@ -333,7 +335,7 @@
             // label15
             // 
             this.label15.AutoSize = true;
-            this.label15.Location = new System.Drawing.Point(52, 248);
+            this.label15.Location = new System.Drawing.Point(52, 210);
             this.label15.Name = "label15";
             this.label15.Size = new System.Drawing.Size(63, 14);
             this.label15.TabIndex = 2;
@@ -341,7 +343,7 @@
             // 
             // numericUpDown_ledExposure
             // 
-            this.numericUpDown_ledExposure.Location = new System.Drawing.Point(121, 244);
+            this.numericUpDown_ledExposure.Location = new System.Drawing.Point(121, 206);
             this.numericUpDown_ledExposure.Maximum = new decimal(new int[] {
             10000000,
             0,
@@ -364,7 +366,7 @@
             0,
             0,
             65536});
-            this.numericUpDown_score0.Location = new System.Drawing.Point(135, 279);
+            this.numericUpDown_score0.Location = new System.Drawing.Point(135, 238);
             this.numericUpDown_score0.Maximum = new decimal(new int[] {
             1,
             0,
@@ -382,7 +384,7 @@
             // label17
             // 
             this.label17.AutoSize = true;
-            this.label17.Location = new System.Drawing.Point(52, 283);
+            this.label17.Location = new System.Drawing.Point(52, 242);
             this.label17.Name = "label17";
             this.label17.Size = new System.Drawing.Size(77, 14);
             this.label17.TabIndex = 2;
@@ -463,6 +465,7 @@
             // panel1
             // 
             this.panel1.BackColor = System.Drawing.Color.Transparent;
+            this.panel1.Controls.Add(this.comboBox_Z);
             this.panel1.Controls.Add(this.checkBox_sharpenProcess);
             this.panel1.Controls.Add(this.checkBox_增强对比度);
             this.panel1.Controls.Add(this.groupBox新黄色范围值);
@@ -476,6 +479,7 @@
             this.panel1.Controls.Add(this.comboBox_X);
             this.panel1.Controls.Add(this.textBox_name);
             this.panel1.Controls.Add(this.numericUpDown_score0);
+            this.panel1.Controls.Add(this.label37);
             this.panel1.Controls.Add(this.label21);
             this.panel1.Controls.Add(this.checkBox_相对基准点);
             this.panel1.Controls.Add(this.checkBoxKeepOK);
@@ -496,10 +500,26 @@
             this.panel1.TabIndex = 8;
             this.panel1.Visible = false;
             // 
+            // comboBox_Z
+            // 
+            this.comboBox_Z.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboBox_Z.FormattingEnabled = true;
+            this.comboBox_Z.Items.AddRange(new object[] {
+            "X",
+            "-X",
+            "Y",
+            "-Y",
+            "Z",
+            "-Z"});
+            this.comboBox_Z.Location = new System.Drawing.Point(129, 337);
+            this.comboBox_Z.Name = "comboBox_Z";
+            this.comboBox_Z.Size = new System.Drawing.Size(77, 22);
+            this.comboBox_Z.TabIndex = 23;
+            // 
             // checkBox_sharpenProcess
             // 
             this.checkBox_sharpenProcess.AutoSize = true;
-            this.checkBox_sharpenProcess.Location = new System.Drawing.Point(52, 140);
+            this.checkBox_sharpenProcess.Location = new System.Drawing.Point(52, 121);
             this.checkBox_sharpenProcess.Name = "checkBox_sharpenProcess";
             this.checkBox_sharpenProcess.Size = new System.Drawing.Size(110, 18);
             this.checkBox_sharpenProcess.TabIndex = 22;
@@ -509,7 +529,7 @@
             // checkBox_增强对比度
             // 
             this.checkBox_增强对比度.AutoSize = true;
-            this.checkBox_增强对比度.Location = new System.Drawing.Point(52, 107);
+            this.checkBox_增强对比度.Location = new System.Drawing.Point(52, 95);
             this.checkBox_增强对比度.Name = "checkBox_增强对比度";
             this.checkBox_增强对比度.Size = new System.Drawing.Size(96, 18);
             this.checkBox_增强对比度.TabIndex = 22;
@@ -1033,7 +1053,7 @@
             // comboBox_CamName
             // 
             this.comboBox_CamName.FormattingEnabled = true;
-            this.comboBox_CamName.Location = new System.Drawing.Point(107, 209);
+            this.comboBox_CamName.Location = new System.Drawing.Point(107, 174);
             this.comboBox_CamName.Name = "comboBox_CamName";
             this.comboBox_CamName.Size = new System.Drawing.Size(99, 22);
             this.comboBox_CamName.TabIndex = 17;
@@ -1041,7 +1061,7 @@
             // label22
             // 
             this.label22.AutoSize = true;
-            this.label22.Location = new System.Drawing.Point(52, 213);
+            this.label22.Location = new System.Drawing.Point(52, 178);
             this.label22.Name = "label22";
             this.label22.Size = new System.Drawing.Size(49, 14);
             this.label22.TabIndex = 16;
@@ -1058,7 +1078,7 @@
             "-Y",
             "Z",
             "-Z"});
-            this.comboBox_Y.Location = new System.Drawing.Point(129, 349);
+            this.comboBox_Y.Location = new System.Drawing.Point(129, 304);
             this.comboBox_Y.Name = "comboBox_Y";
             this.comboBox_Y.Size = new System.Drawing.Size(77, 22);
             this.comboBox_Y.TabIndex = 15;
@@ -1074,22 +1094,31 @@
             "-Y",
             "Z",
             "-Z"});
-            this.comboBox_X.Location = new System.Drawing.Point(129, 314);
+            this.comboBox_X.Location = new System.Drawing.Point(129, 272);
             this.comboBox_X.Name = "comboBox_X";
             this.comboBox_X.Size = new System.Drawing.Size(77, 22);
             this.comboBox_X.TabIndex = 15;
             // 
             // textBox_name
             // 
-            this.textBox_name.Location = new System.Drawing.Point(107, 174);
+            this.textBox_name.Location = new System.Drawing.Point(107, 144);
             this.textBox_name.Name = "textBox_name";
             this.textBox_name.Size = new System.Drawing.Size(99, 23);
             this.textBox_name.TabIndex = 14;
             // 
+            // label37
+            // 
+            this.label37.AutoSize = true;
+            this.label37.Location = new System.Drawing.Point(52, 340);
+            this.label37.Name = "label37";
+            this.label37.Size = new System.Drawing.Size(70, 14);
+            this.label37.TabIndex = 2;
+            this.label37.Text = "Z转换为：";
+            // 
             // label21
             // 
             this.label21.AutoSize = true;
-            this.label21.Location = new System.Drawing.Point(52, 353);
+            this.label21.Location = new System.Drawing.Point(52, 308);
             this.label21.Name = "label21";
             this.label21.Size = new System.Drawing.Size(70, 14);
             this.label21.TabIndex = 2;
@@ -1098,7 +1127,7 @@
             // checkBox_相对基准点
             // 
             this.checkBox_相对基准点.AutoSize = true;
-            this.checkBox_相对基准点.Location = new System.Drawing.Point(52, 74);
+            this.checkBox_相对基准点.Location = new System.Drawing.Point(52, 70);
             this.checkBox_相对基准点.Name = "checkBox_相对基准点";
             this.checkBox_相对基准点.Size = new System.Drawing.Size(96, 18);
             this.checkBox_相对基准点.TabIndex = 13;
@@ -1118,7 +1147,7 @@
             // label20
             // 
             this.label20.AutoSize = true;
-            this.label20.Location = new System.Drawing.Point(52, 318);
+            this.label20.Location = new System.Drawing.Point(52, 276);
             this.label20.Name = "label20";
             this.label20.Size = new System.Drawing.Size(70, 14);
             this.label20.TabIndex = 2;
@@ -1613,7 +1642,7 @@
             // label5
             // 
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(52, 178);
+            this.label5.Location = new System.Drawing.Point(52, 147);
             this.label5.Name = "label5";
             this.label5.Size = new System.Drawing.Size(49, 14);
             this.label5.TabIndex = 2;
@@ -1780,5 +1809,7 @@
         private System.Windows.Forms.Label label30;
         private System.Windows.Forms.CheckBox checkBox_增强对比度;
         private System.Windows.Forms.CheckBox checkBox_sharpenProcess;
+        private System.Windows.Forms.ComboBox comboBox_Z;
+        private System.Windows.Forms.Label label37;
     }
 }
